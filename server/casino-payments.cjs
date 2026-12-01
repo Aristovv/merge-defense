@@ -86,6 +86,8 @@ function registerCasinoPayments(app,pool){
   try{
    client=await pool.connect();await client.query('BEGIN');
    await client.query('CREATE TABLE IF NOT EXISTS public.casino_city_paid_orders(provider TEXT NOT NULL,order_id TEXT NOT NULL,target_vk_id BIGINT NOT NULL,item_key TEXT NOT NULL,app_order_id BIGSERIAL UNIQUE NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),PRIMARY KEY(provider,order_id))');
+   // Serialize callbacks for the same provider/order before checking its receipt.
+   await client.query('SELECT pg_advisory_xact_lock(hashtext($1),hashtext($2))',[provider,order]);
    const prev=await client.query('SELECT app_order_id::text AS id,target_vk_id::text AS vk,item_key FROM public.casino_city_paid_orders WHERE provider=$1 AND order_id=$2',[provider,order]);
    if(prev.rowCount){
     if(prev.rows[0].vk!==vkId||prev.rows[0].item_key!==item.key)throw Error('ORDER_COLLISION');
