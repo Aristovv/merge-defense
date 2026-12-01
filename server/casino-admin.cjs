@@ -2,7 +2,7 @@
 // Casino City administrator endpoints. Never trust a client-side admin flag.
 function registerCasinoAdmin(app,pool,requireAuth){
  const ADMIN_ID=process.env.CASINO_ADMIN_VK_ID||'523218982';
- function guard(req,res,next){requireAuth(req,res,()=>req.playerId==='vk:'+ADMIN_ID?next():res.status(403).json({error:'ADMIN_ONLY'}))}
+ function guard(req,res,next){res.set('Cache-Control','no-store');requireAuth(req,res,()=>req.playerId==='vk:'+ADMIN_ID?next():res.status(403).json({error:'ADMIN_ONLY'}))}
  app.get('/api/casino/admin/players',guard,async(req,res)=>{
   if(!pool)return res.status(503).json({error:'DATABASE_UNAVAILABLE'});
   const search=String(req.query.q||'').trim().slice(0,64);
