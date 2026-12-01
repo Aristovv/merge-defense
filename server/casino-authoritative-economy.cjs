@@ -83,7 +83,7 @@ function collectIncome(save,now,force=false){
  const from=Number(x.boostsStarted?.income)||expire-1800000;
  const overlap=(a,b)=>Math.max(0,Math.min(now,b)-Math.max(start,a))/3600000;
  const d=next.donationIncomeBoost||{};
- const gross=hourlyRate(next)*(hours+overlap(from,expire)*.25+overlap(Number(d.from)||0,Number(d.until)||0)*Math.max(0,Math.min(10,Number(d.percent)||0))/100)+(Number.isFinite(next.incomeRemainder)?next.incomeRemainder:0);
+ const gross=hourlyRate(next)*(hours+overlap(from,expire)*.25+overlap(Number(d.from)||0,Number(d.until)||0)*Math.max(0,Math.min(10,Number(d.percent)||0))/100)+(Number.isFinite(next.incomeRemainder)&&next.incomeRemainder>=0&&next.incomeRemainder<1?next.incomeRemainder:0);
  const amount=Math.floor(gross);
  if(!Number.isSafeInteger(amount)||amount<0||!Number.isSafeInteger(next.coins+amount))throw Error('BALANCE_LIMIT');
  next.coins+=amount;next.incomeRemainder=gross-amount;next.lastIncome=now;
