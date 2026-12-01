@@ -5053,7 +5053,7 @@ let casinoEconomyActionBusy=false;
 async function casinoRunEconomyAction(action,args={}){
  if(casinoEconomyActionBusy||casinoDailyClaiming||busy||round)return null;
  casinoEconomyActionBusy=true;
- let ownsCloud=false;
+ let ownsCloud=false,recoverPrevious=false;
  try{
   const issue=await casinoDailySettleCloud();
   if(issue)throw Error(issue);
@@ -5062,7 +5062,10 @@ async function casinoRunEconomyAction(action,args={}){
   const key='casino_economy_pending_'+casinoCloudVKId();
   let pending=null;
   try{pending=JSON.parse(localStorage.getItem(key)||'null')}catch(_){}
-  if(pending&&(pending.action!==action||JSON.stringify(pending.args)!==JSON.stringify(args)))throw Error('Сначала повторите предыдущую серверную операцию: '+pending.action);
+  if(pending&&(pending.action!==action||casinoStableJSON(pending.args)!==casinoStableJSON(args))){
+   recoverPrevious=true;
+   throw Error('Восстанавливаем предыдущую операцию. Дождитесь подтверждения и повторите действие.');
+  }
   if(!pending){
    pending={action,args,revision,requestId:crypto.randomUUID()};
    localStorage.setItem(key,JSON.stringify(pending));
@@ -5093,13 +5096,15 @@ async function casinoRunEconomyAction(action,args={}){
    throw Error('Обнаружено параллельное изменение. Обе копии сохранены.');
   }
   const next={...fresh(),...result.save};
-  localStorage.setItem(STORAGE,JSON.stringify(next));
+  const raw=JSON.stringify(next);
+  localStorage.setItem(STORAGE,raw);
+  if(localStorage.getItem(STORAGE)!==raw)throw Error('Не удалось подтвердить локальное сохранение. Операция будет восстановлена.');
   state=next;casinoCloudRevision=result.revision;casinoCloudDirty=false;casinoCloudPendingClear();
   localStorage.removeItem(key);
   render();
   return result;
  }catch(e){message(e.message||'Серверная операция не подтверждена');return null}
- finally{if(ownsCloud)casinoCloudBusy=false;casinoEconomyActionBusy=false}
+ finally{if(ownsCloud)casinoCloudBusy=false;casinoEconomyActionBusy=false;if(recoverPrevious)void casinoAutoRecoverEconomy()}
 }
 function claimLevelReward(level){
  if(casinoServerEconomy){void casinoRunEconomyAction('claim_milestone',{level}).then(r=>{if(r)message(r.alreadyClaimed?'Награда уже получена':'Награда получена')});return;}
