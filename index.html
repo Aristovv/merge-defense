@@ -5068,7 +5068,9 @@ async function casinoRunEconomyAction(action,args={}){
   }
   if(!pending){
    pending={action,args,revision,requestId:crypto.randomUUID()};
-   localStorage.setItem(key,JSON.stringify(pending));
+   const pendingRaw=JSON.stringify(pending);
+   localStorage.setItem(key,pendingRaw);
+   if(localStorage.getItem(key)!==pendingRaw)throw Error('Не удалось сохранить идентификатор операции. Списание не начато.');
   }
   casinoCloudBusy=true;ownsCloud=true;
   const controller=new AbortController();
