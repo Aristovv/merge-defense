@@ -269,6 +269,7 @@ export async function verifiedAdminGroup(playerId,groupId,communityToken,verifie
  fail('Сервер VK не предоставил данные группы. Повторите создание через разрешение сообщества.',503);
 }
 const wrap=handler=>async(req,res)=>{
+ res.set('Cache-Control','no-store');
  try{res.set('Cache-Control','no-store');return await handler(req,res)}
  catch(error){
   if(req.path==='/api/casino/clans/create'){
@@ -994,6 +995,7 @@ export function registerLuckyClans(app,pool,requireAuth){
    const vk=String(req.playerId).replace(/^vk:/,'');
    const current=await c.query('SELECT save,revision::text AS revision FROM public.casino_city_saves WHERE vk_id=$1 FOR UPDATE',[vk]);
    if(!current.rowCount)fail('Сохранение игрока не найдено',404);
+   await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['casino-clan-deposit:'+key]);
    const prev=await c.query('SELECT player_id,coins FROM lucky_clan_transactions WHERE request_id=$1',[key]);
    if(prev.rowCount){
     if(prev.rows[0].player_id!==req.playerId||Number(prev.rows[0].coins)!==amount)fail('Номер операции уже использован',409);
